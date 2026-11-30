@@ -56,6 +56,7 @@ jobs:
           mkdir -p artifacts
           cd artifacts
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke-*" ! -name "*.d" -exec mv {} $(pwd)/smoke \;
+          find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke_chain-spec-local-*" ! -name "*.d" -exec mv {} $(pwd)/smoke_chain-spec-local \;
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke_native-*" ! -name "*.d" -exec mv {} $(pwd)/smoke_native \;
           find /tmp/target/debug/deps/ -maxdepth 1 -name "jam_smoke_native-*" ! -name "*.d" -exec mv {} $(pwd)/jam_smoke_native \;
           find /tmp/target/debug/deps/ -maxdepth 1 -name "jam_smoke_genesis_native-*" ! -name "*.d" -exec mv {} $(pwd)/jam_smoke_genesis_native \;
@@ -153,6 +154,67 @@ jobs:
           ls -la
           tar xvfz artifacts.tar.gz
           ./artifacts/smoke --nocapture
+
+      - name: dump logs
+        if: always()
+        run: |
+            mkdir -p /tmp/zombie-1/logs
+            for container in $(docker ps -a --filter "name=zombie" --format "{{.Names}}" 2>/dev/null || true); do
+              echo "Dumping logs for container: $container"
+              docker logs "$container" > "/tmp/zombie-1/logs/${container}.log" 2>&1 || true
+            done
+            find /tmp/zombie* -name "*.log" -type f ! -regex '.*/[0-9]+\.log' -exec cp {} /tmp/zombie-1/logs/ \; 2>/dev/null || true
+            ls -la /tmp/zombie-1/logs/ || true
+
+      - name: upload logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zombienet-logs-${{ github.job }}-${{ github.sha }}
+          path: |
+            /tmp/zombie-1/logs/*
+
+  docker-integration-chain-spec-locally:
+    runs-on: parity-zombienet-native-default
+    needs: build-tests
+    timeout-minutes: 60
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: zombienet-tests-${{ github.sha }}
+          path: /tmp
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install wget
+          # Manually download and install the OpenSSL 1.1 library
+          wget http://security.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          repository: polkadot-fellows/runtimes
+
+      - name: build_chain_spec_generator
+        shell: bash
+        run: |
+          cd runtimes && \
+          cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked --quiet && \
+          mv target/release/chain-spec-generator /tmp
+          export PATH=/tmp:$PATH
+          echo $PATH
+
+      - name: script
+        timeout-minutes: 45
+        run: |
+          export ZOMBIE_PROVIDER="docker"
+          cd /tmp
+          ls -la
+          tar xvfz artifacts.tar.gz
+          ./artifacts/smoke_chain-spec-local --nocapture
 
       - name: dump logs
         if: always()

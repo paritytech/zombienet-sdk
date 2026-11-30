@@ -20,7 +20,6 @@ async fn ci_docker_chain_spec_build_locally() {
     let spawn_fn = get_spawn_fn();
     let _network = spawn_fn(config).await.unwrap();
 
-
     let elapsed = now.elapsed();
     println!("🚀🚀🚀🚀 network deployed in {elapsed:.2?}");
 }

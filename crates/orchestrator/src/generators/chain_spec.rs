@@ -1333,13 +1333,13 @@ impl ChainSpec {
 type GenesisNodeKey = (String, String, HashMap<String, String>);
 
 pub async fn get_node_available_args_locally(cmd: &str) -> Result<String, ProviderError> {
-    let result = Command::new(cmd.to_string())
-        .args(vec!["--help"])
+    let result = Command::new(cmd)
+        .args(["--help"])
         .output()
         .await
         .map_err(|err| {
             ProviderError::RunCommandError(
-                format!("{} {}", cmd, vec!["--help"].join(" ")),
+                format!("{} {}", cmd, ["--help"].join(" ")),
                 "locally".to_string(),
                 err.into(),
             )

@@ -58,13 +58,16 @@ jobs:
       - name: Build tests
         run: |
           mkdir -p artifacts
+          ls
+          cd runtimes
+          # allow warnings
+          RUSTFLAGS="-D warnings --cap-lints=warn" cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked
+          ls -ltra
+          mv target/release/chain-spec-generator ../artifacts
+          cd ..
           # `jam`: the JAM smoke tests use the embedded bootstrap service.
           cargo build --tests --keep-going --locked --features zombienet-sdk/jam
-          cd runtimes && \
-          # allow warnings
-          RUSTFLAGS="-D warnings --cap-lints=warn" cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked --quiet && \
-          mv target/release/chain-spec-generator ../artifacts
-          cd ../artifacts
+          cd artifacts
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke-*" ! -name "*.d" -exec mv {} $(pwd)/smoke \;
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke_chain_spec_local-*" ! -name "*.d" -exec mv {} $(pwd)/smoke_chain-spec-local \;
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke_native-*" ! -name "*.d" -exec mv {} $(pwd)/smoke_native \;

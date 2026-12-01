@@ -140,16 +140,11 @@ impl ChainSpec {
     }
 
     async fn resolve_subcommand(&mut self, ns: &DynNamespace) -> Result<(), GeneratorError> {
-        if self.subcommand.is_none() {
+        let cmd = self.command.as_ref().unwrap().cmd();
+        if self.subcommand.is_none() && cmd.contains("{{subCommand}}") {
             // SAFETY: we ensure that command is some with the first check of the fn
             // default as empty
-            let main_cmd_parts: Vec<&str> = self
-                .command
-                .as_ref()
-                .unwrap()
-                .cmd()
-                .split_whitespace()
-                .collect();
+            let main_cmd_parts: Vec<&str> = cmd.split_whitespace().collect();
             let main_cmd = main_cmd_parts
                 .first()
                 .expect("main_cmd should be preset to build the expect. qed");
@@ -160,15 +155,20 @@ impl ChainSpec {
             // `test-parachain` / empty-chain `polkadot-parachain`: those binaries in
             // current polkadot-sdk only ship `export-chain-spec`, and hardcoding
             // `build-spec` breaks chain-spec generation for them.
-            let help_output = ns
-                .get_node_available_args((main_cmd.to_string(), self.image.clone()))
-                .await?;
+            let help_output = if let Some(CommandInContext::Local(..)) = self.command {
+                get_node_available_args_locally(main_cmd).await?
+            } else {
+                ns.get_node_available_args((main_cmd.to_string(), self.image.clone()))
+                    .await?
+            };
 
             self.subcommand = if help_output.contains("export-chain-spec") {
                 Some("export-chain-spec".to_string())
             } else {
                 Some("build-spec".to_string())
             };
+        } else {
+            debug!("Not need to resolve subCommand for cmd: '{}', either is already provider or not used.", cmd);
         }
 
         Ok(())
@@ -1331,6 +1331,36 @@ impl ChainSpec {
 }
 
 type GenesisNodeKey = (String, String, HashMap<String, String>);
+
+pub async fn get_node_available_args_locally(cmd: &str) -> Result<String, ProviderError> {
+    let result = Command::new(cmd)
+        .args(["--help"])
+        .output()
+        .await
+        .map_err(|err| {
+            ProviderError::RunCommandError(
+                format!("{} {}", cmd, ["--help"].join(" ")),
+                "locally".to_string(),
+                err.into(),
+            )
+        })?;
+
+    if result.status.success() {
+        Ok(String::from_utf8_lossy(&result.stdout).to_string())
+    } else {
+        let err_msg = String::from_utf8_lossy(&result.stderr).to_string();
+        Err(ProviderError::RunCommandError(
+            format!(
+                "{} {}, status: {}",
+                cmd,
+                ["--help"].join(" "),
+                result.status
+            ),
+            "locally".to_string(),
+            anyhow!(err_msg),
+        ))
+    }
+}
 
 pub async fn build_locally<'a, T>(
     generate_command: GenerateFileCommand,

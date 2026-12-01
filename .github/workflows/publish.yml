@@ -55,6 +55,6 @@ jobs:
         with:
           route: POST /repos/paritytech/crates_publish_automation/actions/workflows/publish.yml/dispatches
           ref: main
-          inputs: '${{ format(''{{ "repo": "{0}", "run_id": "{1}" }}'', github.repository, github.run_id) }}'
+          inputs: '${{ format(''{{ "repo": "{0}", "run_id": "{1}", "artifact_name": "crates" }}'', github.repository, github.run_id) }}'
         env:
           GITHUB_TOKEN: ${{steps.generate-content-write-token.outputs.token }}

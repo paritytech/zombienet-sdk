@@ -197,12 +197,12 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           repository: polkadot-fellows/runtimes
-          path: /tmp/runtimes
+          path: runtimes
 
       - name: build_chain_spec_generator
         shell: bash
         run: |
-          cd /tmp/runtimes && \
+          cd runtimes && \
           cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked --quiet && \
           mv target/release/chain-spec-generator /tmp
           export PATH=/tmp:$PATH
@@ -215,6 +215,7 @@ jobs:
           cd /tmp
           ls -la
           tar xvfz artifacts.tar.gz
+          echo PATH: $PATH
           ./artifacts/smoke_chain-spec-local --nocapture
 
       - name: dump logs

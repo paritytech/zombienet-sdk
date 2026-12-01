@@ -63,7 +63,7 @@ jobs:
           # allow warnings
           RUSTFLAGS="-D warnings --cap-lints=warn" cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked
           ls -ltra
-          mv target/release/chain-spec-generator ../artifacts
+          mv /tmp/target/release/chain-spec-generator ../artifacts
           cd ..
           # `jam`: the JAM smoke tests use the embedded bootstrap service.
           cargo build --tests --keep-going --locked --features zombienet-sdk/jam

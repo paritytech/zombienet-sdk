@@ -61,7 +61,8 @@ jobs:
           # `jam`: the JAM smoke tests use the embedded bootstrap service.
           cargo build --tests --keep-going --locked --features zombienet-sdk/jam
           cd runtimes && \
-          cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked --quiet && \
+          # allow warnings
+          RUSTFLAGS="-D warnings --cap-lints=warn" cargo build -p chain-spec-generator --no-default-features --features fast-runtime,polkadot --release --locked --quiet && \
           mv target/release/chain-spec-generator ../artifacts
           cd ../artifacts
           find /tmp/target/debug/deps/ -maxdepth 1 -name "smoke-*" ! -name "*.d" -exec mv {} $(pwd)/smoke \;
@@ -222,6 +223,8 @@ jobs:
         timeout-minutes: 45
         run: |
           export ZOMBIE_PROVIDER="docker"
+          cd /tmp
+          ls -la
           tar xvfz artifacts.tar.gz
           export PATH=$(pwd)/artifacts:$PATH
           echo PATH: $PATH

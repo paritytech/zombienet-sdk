@@ -1353,7 +1353,7 @@ pub async fn get_node_available_args_locally(cmd: &str) -> Result<String, Provid
             format!(
                 "{} {}, status: {}",
                 cmd,
-                vec!["--help"].join(" "),
+                ["--help"].join(" "),
                 result.status
             ),
             "locally".to_string(),
